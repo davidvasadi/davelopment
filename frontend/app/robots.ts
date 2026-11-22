@@ -14,6 +14,6 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     sitemap: [`${base}/sitemap.xml`],
-    host: base,
+    // `Host:` sor nincs: nem szabványos (csak a Yandex ismerte), a Bing robots.txt-tesztere szintaxishibának jelzi
   };
 }
