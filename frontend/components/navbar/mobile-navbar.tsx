@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'next-view-transitions';
 
@@ -10,7 +10,7 @@ import { MotionLink } from '@/components/motion-link';
 import { PillLink } from '@/components/pill-link';
 import { cn } from '@/lib/utils';
 import { localizeHref } from '@/lib/i18n/localize-href';
-import { ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { serviceNavItems } from '@/components/services/services-showcase';
 
 type NavItem = { URL: string; text: string; target?: string };
@@ -61,8 +61,13 @@ export function MobileNavbar({
 }) {
   const [open, setOpen] = useState(false);
   const [svcOpen, setSvcOpen] = useState(false);
-  useEffect(() => { if (!open) setSvcOpen(false); }, [open]);
   const svc = useMemo(() => serviceNavItems(locale !== 'en'), [locale]);
+  useEffect(() => {
+    if (!open) { setSvcOpen(false); return; }
+    svc.forEach((s) => { const img = new Image(); img.src = s.image; img.decode?.().catch(() => {}); });
+  }, [open, svc]);
+  const svcItem = leftNavbarItems.find((it) => isServices(it.URL));
+  const svcHref = svcItem ? (isExternal(svcItem.URL) ? svcItem.URL : `/${locale}${svcItem.URL}`) : `/${locale}/${locale === 'en' ? 'services' : 'szolgaltatasok'}`;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -136,57 +141,17 @@ export function MobileNavbar({
                           {label}
                         </MotionLink>
                         {services && svc.length > 0 && (
-                          <motion.button
+                          <button
                             type="button"
-                            onClick={() => setSvcOpen((v) => !v)}
+                            onClick={() => setSvcOpen(true)}
                             aria-expanded={svcOpen}
                             aria-label={locale === 'en' ? 'Show services' : 'Szolgáltatások mutatása'}
                             className="-mr-2 grid h-11 w-11 shrink-0 place-items-center text-black"
                           >
-                            {/* + → −: a függőleges szár elfordul és eltűnik, a vízszintes marad */}
-                            <span aria-hidden="true" className="relative block h-3.5 w-3.5">
-                              <span className="absolute inset-x-0 top-1/2 h-[1.5px] -translate-y-1/2 rounded-full bg-current" />
-                              <motion.span
-                                className="absolute inset-y-0 left-0 right-0 mx-auto w-[1.5px] rounded-full bg-current"
-                                initial={false}
-                                animate={svcOpen ? { rotate: 90, scaleY: 0, opacity: 0 } : { rotate: 0, scaleY: 1, opacity: 1 }}
-                                transition={{ duration: 0.3, ease: EASE }}
-                              />
-                            </span>
-                          </motion.button>
+                            <ChevronRight aria-hidden className="h-6 w-6" strokeWidth={1.75} />
+                          </button>
                         )}
                       </div>
-                      {/* a Szolgáltatások lenyílója: a szolgáltatások képpel, egyenként beúszva (mint a szolgáltatás-lenyíló) */}
-                      {services && (
-                        <motion.div
-                          initial={false}
-                          animate={{ height: svcOpen ? 'auto' : 0, opacity: svcOpen ? 1 : 0 }}
-                          transition={{ height: { duration: 0.45, ease: EASE }, opacity: { duration: 0.3, delay: svcOpen ? 0.1 : 0 } }}
-                          className="overflow-hidden"
-                        >
-                          <ul className="flex flex-col gap-2 pb-4 pt-3">
-                            {svc.map((s, k) => (
-                              <motion.li key={s.slug} initial={false} animate={svcOpen ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }} transition={{ type: 'spring', stiffness: 280, damping: 24, delay: svcOpen ? 0.08 + k * 0.05 : 0 }}>
-                                <Link
-                                  href={`/${locale}/${locale === 'en' ? 'services' : 'szolgaltatasok'}/${s.slug}`}
-                                  onClick={() => setOpen(false)}
-                                  className="group flex items-center gap-4 rounded-2xl py-1.5"
-                                >
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={s.image} alt="" width={56} height={56} loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-                                  <span className="flex-1 text-xl font-medium text-black">{s.title}</span>
-                                  <ArrowRight className="h-5 w-5 text-black/40 transition-transform group-hover:translate-x-0.5" />
-                                </Link>
-                              </motion.li>
-                            ))}
-                            <li>
-                              <Link href={href} onClick={() => setOpen(false)} className="mt-1 inline-block text-base font-medium text-black underline underline-offset-4">
-                                {locale === 'en' ? 'All services' : 'Összes szolgáltatás'}
-                              </Link>
-                            </li>
-                          </ul>
-                        </motion.div>
-                      )}
                     </motion.li>
                   );
                 })}
@@ -242,6 +207,90 @@ export function MobileNavbar({
           </motion.div>
         )}
       </AnimatePresence>
+
+      <AnimatePresence>
+        {open && svcOpen && (
+          <motion.div
+            key="mobile-services"
+            data-lenis-prevent
+            style={{ willChange: 'transform' }}
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ duration: 0.32, ease: EASE }}
+            className={cn('fixed bottom-0 left-0 right-0 z-[75] flex flex-col pb-[max(1.25rem,env(safe-area-inset-bottom))]', OVERLAY_OFFSET, overlayBgClass || navBgClass)}
+          >
+            <div className="shrink-0 px-6 pt-4">
+              <button type="button" onClick={() => setSvcOpen(false)} className="-ml-1 inline-flex items-center gap-1 py-2 text-[15px] text-black/60">
+                <ChevronLeft className="h-5 w-5" />
+                {locale === 'en' ? 'Back' : 'Vissza'}
+              </button>
+              <span className="mt-1 block pb-5 text-[38px] font-semibold leading-[1.1] text-black">
+                {svcItem?.text ?? (locale === 'en' ? 'Services' : 'Szolgáltatások')}
+              </span>
+            </div>
+            <ServiceCarousel
+              items={svc.map((s) => (
+                <Link
+                  key={s.slug}
+                  href={`/${locale}/${locale === 'en' ? 'services' : 'szolgaltatasok'}/${s.slug}`}
+                  onClick={() => setOpen(false)}
+                  className="relative block min-h-[200px] w-full flex-1 overflow-hidden rounded-3xl bg-black active:opacity-90"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={s.image} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                  <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                  <span className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
+                    <span className="min-w-0 text-[22px] font-medium leading-tight text-white">{s.title}</span>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-black">
+                      <ChevronRight className="h-5 w-5" strokeWidth={2} />
+                    </span>
+                  </span>
+                </Link>
+              ))}
+              foot={
+                <div className="flex flex-col gap-2.5">
+                  <PillLink href={`/${locale}/${locale === 'en' ? 'contact' : 'kapcsolat'}`} cta="mobile-services:start" className="!w-full !justify-center !px-6 !py-4 !text-base">
+                    {locale === 'en' ? 'Start a project' : 'Kezdjük el a projektet'}
+                  </PillLink>
+                  <Link href={svcHref} onClick={() => setOpen(false)} className="self-center py-2 text-base font-medium text-black underline underline-offset-4">
+                    {locale === 'en' ? 'All services' : 'Összes szolgáltatás'}
+                  </Link>
+                </div>
+              }
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function ServiceCarousel({ items, foot }: { items: React.ReactNode[]; foot: React.ReactNode }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [idx, setIdx] = useState(0);
+  const onScroll = () => {
+    const el = ref.current;
+    const first = el?.children[0] as HTMLElement | undefined;
+    if (!el || !first) return;
+    const atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 2;
+    setIdx(atEnd ? items.length - 1 : Math.round(el.scrollLeft / (first.offsetWidth + 10)));
+  };
+  return (
+    <>
+      <ul ref={ref} onScroll={onScroll} className="flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-6 gap-2.5 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {items.map((it, i) => (
+          <li key={i} className="flex w-[82%] shrink-0 snap-start">
+            {it}
+          </li>
+        ))}
+      </ul>
+      <div aria-hidden className="flex shrink-0 justify-center gap-1.5 pt-4">
+        {items.map((_, i) => (
+          <span key={i} className={cn('h-1.5 rounded-full transition-all duration-200', i === idx ? 'w-5 bg-black' : 'w-1.5 bg-black/20')} />
+        ))}
+      </div>
+      <div className="shrink-0 px-6 pt-4">{foot}</div>
     </>
   );
 }
