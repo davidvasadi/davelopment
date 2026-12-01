@@ -27,11 +27,14 @@ export function ConversionTracker() {
       if (!el) return;
       try {
         const cta = el.getAttribute('data-cta');
-        if (cta) {
-          sendGAEvent('event', 'cta_click', { label: cta.slice(0, 80) });
-          return;
-        }
+        if (cta) sendGAEvent('event', 'cta_click', { label: cta.slice(0, 80) });
         const href = el.getAttribute('href') || '';
+        // átkattintás a booking termékoldalra (GA4 + megfigyelő Ads-konverzió, nem licitál rá)
+        if (href.includes('booking.davelopment.hu')) {
+          sendGAEvent('event', 'outbound_booking', { url: href.slice(0, 120) });
+          sendGAEvent('event', 'conversion', { send_to: `${GOOGLE_ADS_ID}/vXGBCLTRlMMdEJvpnpNE` });
+        }
+        if (cta) return;
         if (href.startsWith('tel:')) sendGAEvent('event', 'contact_click', { method: 'phone' });
         else if (href.startsWith('mailto:')) sendGAEvent('event', 'contact_click', { method: 'email' });
       } catch {}

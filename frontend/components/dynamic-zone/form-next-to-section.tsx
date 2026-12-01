@@ -495,8 +495,9 @@ export function FormNextToSection({
       setSubmitSuccess(true);
       // GA4 conversion — main lead signal (only fires with analytics consent)
       try { sendGAEvent('event', 'generate_lead', { form: 'contact', page: pathname || '/' }); } catch {}
-      // Google Ads conversion — lead form submission (Consent Mode gates ad_storage/modeling)
-      try { sendGAEvent('event', 'conversion', { send_to: 'AW-18293961883/S1jgCI3y8MwcEJvpnpNE', value: 1.0, currency: 'HUF' }); } catch {}
+      // Google Ads conversion — lead form submission (Consent Mode gates ad_storage/modeling).
+      // „Ajánlatkérés – davelopment.hu űrlap (web)”, created 2026-12-01; the old label pointed to a REMOVED action.
+      try { sendGAEvent('event', 'conversion', { send_to: 'AW-18293961883/G6Q_CKGBk8MdEJvpnpNE', value: 1.0, currency: 'HUF' }); } catch {}
       // Késleltetett reset — a sikeres üzenet a 2. lépésen jelenik meg, a lépésváltás
       // azonnal elrejtené (unmount), mielőtt bárki elolvashatná.
       setTimeout(() => {
