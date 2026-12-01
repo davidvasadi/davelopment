@@ -92,13 +92,23 @@ export const FAQ = ({
                   >
                     hello@davelopment.hu
                   </a>
-                ) : (
+                ) : locale === 'en' ? (
                   <Link
-                    href={(locale === 'en' ? '/en/contact' : '/hu/kapcsolat') as never}
+                    // straight to the form — on the contact page itself the bare page link did nothing
+                    href={'/en/contact#form-section' as never}
                     className="mt-4 inline-block border-b-2 border-black pb-0.5 text-base font-medium text-black transition-opacity hover:opacity-60 md:text-xl"
                   >
-                    {locale === 'en' ? 'Book a call' : 'Időpontot kérek'}
+                    Book a call
                   </Link>
+                ) : (
+                  // magyarul: közvetlen időpontfoglalás a saját foglalóoldalunkon (Dave, 2026-12-01) — az angol marad az űrlap,
+                  // mert a foglalóoldal magyar nyelvű
+                  <a
+                    href="https://booking.davelopment.hu/konzultacio-davelopment"
+                    className="mt-4 inline-block border-b-2 border-black pb-0.5 text-base font-medium text-black transition-opacity hover:opacity-60 md:text-xl"
+                  >
+                    Időpontot kérek
+                  </a>
                 )}
               </div>
             </div>
